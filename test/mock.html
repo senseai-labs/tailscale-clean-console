@@ -172,8 +172,10 @@
     padding: 0; border: 0; background: none; color: inherit;
     font: inherit; cursor: pointer;
   }
-  /* the "Add devices to your network" onboarding section (live shape:
-     section.mb-24 in <main> wrapping a bordered card with an h3) */
+  /* the "Add devices to your network" onboarding card (live shape: the
+     bordered card div is a direct child of section.mb-24, which wraps the
+     whole page body - hiding the SECTION would blank the page, so the
+     extension must hide only the card) */
   .mb-24 { margin-bottom: 96px; }
   .add-card {
     border: 1px solid var(--border); border-radius: 12px;
@@ -249,6 +251,7 @@
       </div>
     </div>
 
+    <section class="mb-24">
     <h1>Machines</h1>
     <p class="sub">Manage the devices connected to your tailnet.</p>
 
@@ -393,15 +396,14 @@
       </tbody>
     </table>
 
-    <section class="mb-24">
-      <div class="add-card">
-        <div class="relative z-20">
-          <div>
-            <h3>Add devices to your network</h3>
-            <p>Tailscale works best when it's installed on multiple devices. Explore what you can do with Tailscale in these environments.</p>
-          </div>
+    <div class="add-card rounded-md">
+      <div class="relative z-20">
+        <div>
+          <h3>Add devices to your network</h3>
+          <p>Tailscale works best when it's installed on multiple devices. Explore what you can do with Tailscale in these environments.</p>
         </div>
       </div>
+    </div>
     </section>
   </div>
 </main>

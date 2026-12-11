@@ -30,12 +30,14 @@
 }
 
 /* --------------------------------------------------------------------------
-   1b. "Add devices to your network" onboarding section: hidden by default
+   1b. "Add devices to your network" onboarding card: hidden by default
    (setting hideAddDevices, reversible in Settings). Live shape verified
-   2026-12-11: the only <section class="mb-24"> inside <main> on the
-   Machines page, wrapping the card that holds the h3.
+   2026-12-11: section.mb-24 wraps the WHOLE page body (heading, toolbar,
+   table and card - hiding the section itself blanks the page, which is
+   exactly what a first version of this rule did). The card to hide is its
+   direct-child div.rounded-md that contains the h3.
    -------------------------------------------------------------------------- */
-html.tsc-hide-add-devices main section.mb-24:has(h3) {
+html.tsc-hide-add-devices main section.mb-24 > div.rounded-md:has(h3) {
   display: none !important;
 }
 

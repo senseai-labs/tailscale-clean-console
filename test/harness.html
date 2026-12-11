@@ -198,9 +198,10 @@ frame.addEventListener('load', async () => {
   assert('settings offers export and import', !!st.querySelector('[data-settings="export"]') && !!st.querySelector('[data-settings="import"]'));
   // the "Add devices to your network" section is hidden by default, with a
   // settings toggle to bring it back
-  const addDevices = d.querySelector('main section.mb-24');
-  assert('add-devices section present in fixture', !!addDevices && /Add devices to your network/.test(addDevices.textContent));
-  assert('add-devices section hidden by default', !!addDevices && cs(addDevices).display === 'none');
+  const addDevices = d.querySelector('main section.mb-24 > div.rounded-md');
+  assert('add-devices card present in fixture', !!addDevices && /Add devices to your network/.test(addDevices.textContent));
+  assert('add-devices wrapper section itself stays visible (only the card is hidden)', cs(d.querySelector('main section.mb-24')).display !== 'none');
+  assert('add-devices card hidden by default', !!addDevices && cs(addDevices).display === 'none');
   const hideAddBox = st.querySelector('input[data-settings="hide-add-devices"]');
   assert('settings offers hide-add-devices, on by default', !!hideAddBox && hideAddBox.checked === true);
   if (hideAddBox) {
