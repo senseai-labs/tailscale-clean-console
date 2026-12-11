@@ -3,15 +3,39 @@
    - Hides the "Your free trial has ended" top banner
    - Turns the Machines table (table.tb) into a responsive card grid
    - Styles the floating control pill, its toasts and popovers
-   Verified against console.tailscale.com assets (Sep 2026):
-     banner wrapper class:  .trial-expired-notice
-     machines table:        <table class="tb"> with one <tr> per machine
+   Verified against the live console.tailscale.com Machines page
+   (re-verified 2026-12-11):
+     banner wrapper class:  .trial-expired-notice (absent on accounts that
+                            never had a trial; rule kept for all /admin/*)
+     machines table:        <table class="tb"> with one <tr> per machine,
+                            headers Machine / Addresses / Version /
+                            Last Seen / Machines action menu
+     status dot:            green/gray span in BOTH the name cell and the
+                            Last Seen cell (online iff green; the green
+                            "SSH" tag chip in the name cell is not a dot)
+     machine count:         a leaf pill div in <main> reading "N machines"
+                            (no .count class any more)
+     addresses cell:        the IP sits in a "See all addresses for this
+                            device." button
+     last-seen stamps:      "Connected", clock-only today, yearless dates
+                            ("Nov 25") and yearless date+time with GMT
+                            offset ("Dec 10, 1:48 PM GMT+5:30")
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
    1. Top banner: hide the trial / billing notice
    -------------------------------------------------------------------------- */
 .trial-expired-notice {
+  display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   1b. "Add devices to your network" onboarding section: hidden by default
+   (setting hideAddDevices, reversible in Settings). Live shape verified
+   2026-12-11: the only <section class="mb-24"> inside <main> on the
+   Machines page, wrapping the card that holds the h3.
+   -------------------------------------------------------------------------- */
+html.tsc-hide-add-devices main section.mb-24:has(h3) {
   display: none !important;
 }
 
@@ -201,9 +225,12 @@ html.tsc-grid table.tsc-machines tbody td.tsc-title {
   margin-bottom: 2px;
 }
 
-/* action menu cell = card corner */
+/* action menu cell = card corner. z-index keeps it (and the copy buttons)
+   above the stretched-link overlay the console puts on the machine name,
+   so a click on the card corner still reaches the menu, not the link. */
 html.tsc-grid table.tsc-machines tbody td.tsc-actions {
   position: absolute;
+  z-index: 1;
   top: 9px;
   right: 10px;
   width: auto !important;
@@ -789,7 +816,11 @@ html.dark #tsc-settings select {
 }
 
 /* --------------------------------------------------------------------------
-   3d. Grid toolbar: sort, density and the offline toggle
+   3d. Grid toolbar: sort, density and the offline toggle. Deliberately NOT
+   a boxed full-width bar: that read as a duplicate search/filter bar
+   stacked under the console's own search row. Instead it is a quiet,
+   right-aligned row of ghost controls with visible labels ("Sort",
+   "Density: ..."), so it reads as view controls for the grid below it.
    -------------------------------------------------------------------------- */
 #tsc-toolbar {
   display: flex;
@@ -797,13 +828,20 @@ html.dark #tsc-settings select {
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  margin: 0 0 12px;
-  padding: 6px 8px;
-  border: 1px solid color-mix(in oklab, currentColor 15%, transparent);
-  border-radius: 10px;
-  background: color-mix(in oklab, currentColor 3%, transparent);
+  margin: 0 0 8px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
   color: inherit;
   font: 500 12px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.tsc-toolbar-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.55;
 }
 
 #tsc-toolbar select,
@@ -811,8 +849,9 @@ html.dark #tsc-settings select {
   all: unset;
   box-sizing: border-box;
   padding: 6px 9px;
-  border: 1px solid color-mix(in oklab, currentColor 20%, transparent);
+  border: 1px solid transparent;
   border-radius: 8px;
+  background-color: transparent;
   cursor: pointer;
   color: inherit;
   font: inherit;
@@ -836,7 +875,7 @@ html.dark #tsc-toolbar select {
 
 #tsc-toolbar button:hover,
 #tsc-toolbar select:hover {
-  border-color: color-mix(in oklab, currentColor 40%, transparent);
+  background-color: color-mix(in oklab, currentColor 7%, transparent);
 }
 
 #tsc-toolbar button[aria-pressed="true"] {
@@ -878,6 +917,7 @@ html.tsc-grid table.tsc-machines tbody tr.tsc-filtered {
 /* copy name / IP buttons: a quiet corner affordance on each card */
 .tsc-copy {
   position: absolute;
+  z-index: 1;
   right: 10px;
   bottom: 9px;
   display: flex;

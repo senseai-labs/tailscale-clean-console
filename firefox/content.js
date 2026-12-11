@@ -39,6 +39,7 @@
     sort: "status",
     density: "comfortable",
     hideOffline: false,
+    hideAddDevices: true,
   });
   const SORT_MODES = ["status", "name", "lastSeen"];
 
@@ -103,6 +104,7 @@
       "settings.version": "settings v{version}",
       "settings.hidePill": "Hide the pill",
       "settings.hidePillTitle": "Hide the floating controls; press P to bring them back",
+      "settings.hideAddDevices": "Hide the add-devices section",
       "toast.undo": "Undo",
       "toast.hiddenDevice": "Hidden {name}",
       "toast.hiddenElement": "Hidden {name}",
@@ -186,6 +188,7 @@
       "settings.version": "ajustes v{version}",
       "settings.hidePill": "Ocultar la píldora",
       "settings.hidePillTitle": "Oculta los controles flotantes; pulsa P para recuperarlos",
+      "settings.hideAddDevices": "Ocultar la sección de añadir dispositivos",
       "toast.undo": "Deshacer",
       "toast.hiddenDevice": "Ocultado {name}",
       "toast.hiddenElement": "Ocultado {name}",
@@ -259,6 +262,8 @@
       sort: SORT_MODES.includes(source.sort) ? source.sort : "status",
       density: source.density === "compact" ? "compact" : "comfortable",
       hideOffline: source.hideOffline === true,
+      /* hidden by default; only an explicit false brings the section back */
+      hideAddDevices: source.hideAddDevices !== false,
     };
   }
 
@@ -505,7 +510,7 @@
 
       ensureRowCopy(row);
 
-      const isOnline = lastSeenIndex >= 0 && cellIsOnline(cells[lastSeenIndex]);
+      const isOnline = lastSeenIndex >= 0 && cellIsOnline(cells[lastSeenIndex], row);
       row.classList.toggle("tsc-online", isOnline);
       row.classList.toggle("tsc-offline", !isOnline);
 
@@ -560,15 +565,61 @@
     return (text.split("\n")[0] || "").toLowerCase();
   }
 
+  const MONTH_INDEX = {
+    jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
+    jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11,
+  };
+
+  /* Epoch ms for a yearless console stamp ("Nov 25", "Dec 10, 1:48 PM
+     GMT+5:30"), or null when the text is not one. The year is taken as the
+     current one, rolling back a year when the result lands ahead of today
+     (a "Dec 30" seen on Jan 2 belongs to last December). The GMT offset,
+     when shown, is applied so mixed-offset rows still order correctly. */
+  function yearlessTime(text) {
+    const m = text.match(
+      /^([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:,\s*(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm)?)?(?:\s*GMT([+-])(\d{1,2})(?::(\d{2}))?)?/i
+    );
+    if (!m) return null;
+    const month = MONTH_INDEX[m[1].slice(0, 3).toLowerCase()];
+    if (month === undefined) return null;
+
+    let hours = Number(m[3] || 0);
+    const minutes = Number(m[4] || 0);
+    const seconds = Number(m[5] || 0);
+    const meridiem = (m[6] || "").toLowerCase();
+    if (meridiem === "pm" && hours < 12) hours += 12;
+    if (meridiem === "am" && hours === 12) hours = 0;
+
+    let offsetMs = 0;
+    if (m[7]) {
+      offsetMs = (Number(m[8]) * 60 + Number(m[9] || 0)) * 60000;
+      if (m[7] === "-") offsetMs = -offsetMs;
+    }
+
+    const build = (year) =>
+      Date.UTC(year, month, Number(m[2]), hours, minutes, seconds) - offsetMs;
+    const now = new Date();
+    let t = build(now.getFullYear());
+    if (t > now.getTime() + 86400000) t = build(now.getFullYear() - 1);
+    return t;
+  }
+
   /* Epoch ms for a "Last seen" cell, so the Last-seen sort can order offline
-     machines. The console shows a full date for older entries ("Mar 12, 9:41 AM
-     GMT+5:30") but only a clock time for devices that went offline today
-     ("1:55 PM GMT+5:30"), which Date.parse rejects - treat such a value as
+     machines. Formats seen on the live console (Dec 2026): "Connected", a
+     clock time for today ("9:21 AM GMT+5:30"), a yearless date for older
+     entries ("Nov 25"), and a yearless date+time ("Dec 10, 1:48 PM
+     GMT+5:30"). Date.parse reads the yearless forms as the year 2001, so
+     those go through yearlessTime() first; a bare clock time is treated as
      today so it still sorts ahead of older dates. */
   function lastSeenTime(cell) {
     if (!cell) return 0;
     const text = (cell.textContent || "").replace(/\s+/g, " ").trim();
     if (!text || /^connected\b/i.test(text)) return 0;
+
+    if (!/\b(?:19|20)\d{2}\b/.test(text)) {
+      const yearless = yearlessTime(text);
+      if (yearless !== null) return yearless;
+    }
 
     const absolute = Date.parse(text);
     if (!Number.isNaN(absolute)) return absolute;
@@ -637,6 +688,7 @@
   let seqCounter = 1;
   let searchQuery = "";
   let toolbar = null;
+  let toolbarSortLabel = null;
   let toolbarSort = null;
   let toolbarDensity = null;
   let toolbarOffline = null;
@@ -689,10 +741,26 @@
     document.documentElement.classList.toggle("tsc-hide-offline", hide);
   }
 
+  /* The "Add devices to your network" onboarding section under the machines
+     table is hidden by default (setting hideAddDevices); the CSS rule keys
+     off this class, so unticking it in Settings brings the section back. */
+  function applyHideAddDevices() {
+    document.documentElement.classList.toggle(
+      "tsc-hide-add-devices",
+      settings.hideAddDevices === true
+    );
+  }
+
   function createToolbar() {
     const el = document.createElement("div");
     el.id = "tsc-toolbar";
     el.setAttribute("role", "toolbar");
+
+    /* a visible "Sort" label: together with the ghost styling this keeps the
+       row reading as grid view controls, not a second search/filter bar
+       under the console's own */
+    const sortLabel = document.createElement("span");
+    sortLabel.className = "tsc-toolbar-label";
 
     const sort = document.createElement("select");
     sort.className = "tsc-sort";
@@ -732,7 +800,8 @@
       sweep();
     });
 
-    el.append(sort, density, offline);
+    el.append(sortLabel, sort, density, offline);
+    toolbarSortLabel = sortLabel;
     toolbarSort = sort;
     toolbarDensity = density;
     toolbarOffline = offline;
@@ -756,6 +825,7 @@
       toolbar.remove();
       toolbar = null;
     }
+    toolbarSortLabel = null;
     toolbarSort = null;
     toolbarDensity = null;
     toolbarOffline = null;
@@ -764,6 +834,11 @@
   function renderToolbar() {
     if (!toolbar) return;
     toolbar.setAttribute("aria-label", t("toolbar.aria"));
+
+    if (toolbarSortLabel) {
+      const labelText = t("toolbar.sort");
+      if (toolbarSortLabel.textContent !== labelText) toolbarSortLabel.textContent = labelText;
+    }
 
     if (toolbarSort) {
       const sortLabel = t("toolbar.sort");
@@ -777,7 +852,9 @@
 
     if (toolbarDensity) {
       const compact = settings.density === "compact";
-      const text = t(compact ? "toolbar.densityCompact" : "toolbar.densityComfortable");
+      /* name the setting as well as the state ("Density: Compact"), so the
+         button cannot be mistaken for a search/filter affordance */
+      const text = t("toolbar.density") + ": " + t(compact ? "toolbar.densityCompact" : "toolbar.densityComfortable");
       if (toolbarDensity.textContent !== text) toolbarDensity.textContent = text;
       toolbarDensity.setAttribute("aria-pressed", String(compact));
       const densityLabel = t("toolbar.density");
@@ -916,7 +993,10 @@
   function findMachineCountEl() {
     const direct = document.querySelector(".count");
     if (direct && /\d[\d,]*\s+machines?/i.test(direct.textContent)) return direct;
-    for (const el of document.querySelectorAll("main p, main span, main div, .page p, .page span, .page div")) {
+    /* Current live shape (Dec 2026): a leaf pill div inside <main> reading
+       "42 machines" - no .count class. Any leaf element in <main> whose
+       whole text is that count qualifies. */
+    for (const el of document.querySelectorAll("main *")) {
       if (el.children.length || isTscUi(el)) continue;
       if (/^\s*\d[\d,]*\s+machines?\s*$/i.test(el.textContent)) return el;
     }
@@ -993,11 +1073,17 @@
   }
 
   /* A machine is online when its "Last seen" cell renders the green status dot
-     (class bg-green-300 / dark:bg-green-400); the "Connected" label is the
-     fallback in case Tailscale restyles the dot. */
-  function cellIsOnline(cell) {
+     (class bg-green-300 / dark:bg-green-400). The console now also renders the
+     same dot in the machine-name cell (verified live, Dec 2026), so that dot
+     is the next fallback if the Last seen one is restyled or removed; the
+     "Connected" label is the last resort. The name-cell check must stay
+     precise (span.w-2): tag badges in that cell (e.g. the green "SSH" chip)
+     also carry bg-green classes and are not status dots. */
+  function cellIsOnline(cell, row) {
     if (!cell) return false;
     if (cell.querySelector('[class*="bg-green"]')) return true;
+    const title = row && row.querySelector("td.tsc-title, td:first-child");
+    if (title && title.querySelector('span.w-2[class*="bg-green"]')) return true;
     return /^connected\b/i.test(cell.textContent.trim());
   }
 
@@ -1596,7 +1682,7 @@
 
   /* --------------------------------------------------------- settings pop */
 
-  const SETTING_KEYS = ["schema", "view", "hidden", "hiddenDevices", "sync", "onboarded", "hintShown", "locale", "pillHidden", "sort", "density", "hideOffline"];
+  const SETTING_KEYS = ["schema", "view", "hidden", "hiddenDevices", "sync", "onboarded", "hintShown", "locale", "pillHidden", "sort", "density", "hideOffline", "hideAddDevices"];
 
   function toggleSettings() {
     if (settingsOpen) closeSettings();
@@ -1685,6 +1771,17 @@
 
     settingsEl.append(head, viewRow, langRow, hiddenSection("devices"), hiddenSection("elements"));
 
+    const addRow = document.createElement("label");
+    addRow.className = "tsc-settings-sync";
+    const addBox = document.createElement("input");
+    addBox.type = "checkbox";
+    addBox.dataset.settings = "hide-add-devices";
+    addBox.checked = settings.hideAddDevices === true;
+    addBox.setAttribute("aria-label", t("settings.hideAddDevices"));
+    const addText = document.createElement("span");
+    addText.textContent = t("settings.hideAddDevices");
+    addRow.append(addBox, addText);
+
     const area = syncArea();
     const syncRow = document.createElement("label");
     syncRow.className = "tsc-settings-sync";
@@ -1719,7 +1816,7 @@
     version.className = "tsc-settings-version";
     version.textContent = t("settings.version", { version: settings.schema });
 
-    settingsEl.append(syncRow, io, pillRow, version);
+    settingsEl.append(addRow, syncRow, io, pillRow, version);
   }
 
   function settingsButton(action, text) {
@@ -1825,6 +1922,14 @@
       sweep();
       renderSettings();
       renderPill();
+      return;
+    }
+
+    const addBox = event.target.closest('input[data-settings="hide-add-devices"]');
+    if (addBox) {
+      settings.hideAddDevices = addBox.checked === true;
+      saveSettings();
+      sweep();
       return;
     }
 
@@ -2232,6 +2337,7 @@
     const grid = applyGrid();
     applyDensity();
     applyHideOffline();
+    applyHideAddDevices();
     if (onMachinesPage()) {
       if (grid) {
         ensureToolbar(table);

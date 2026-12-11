@@ -25,6 +25,8 @@ browser.
 - **Card grid** — the full-width machine table becomes a responsive grid of
   cards grouped into **Online** and **Offline**, each with live counts.
 - **No trial banner** — the plan / billing card is hidden on every admin page.
+  The "Add devices to your network" onboarding section is hidden too (bring
+  it back any time in ⚙ Settings).
 - **Hide anything** — a picker lets you click any element (a promo card, a
   warning strip, the footer…) and hide it, with one button to bring it back.
 - **Search-aware** — the console's own search box drives the grid: typing
@@ -83,7 +85,8 @@ position is kept when you flip between grid and list.
 The **⚙ Settings** popover lists your hidden devices by name and your hidden
 elements, each with a per-item **Show** and a section **Show all** button, so you
 can restore devices and elements independently. It also lets you pick the
-default view and the interface **language** (English or Español today), **Hide
+default view and the interface **language** (English or Español today),
+whether the **"Add devices" section is hidden** (it is, by default), **Hide
 the pill** for a distraction-free console (bring it back with `p`), **Export** /
 **Import** your settings as JSON, and optionally **Sync settings across devices**
 through your browser's own sync storage (off by default; falls back to local

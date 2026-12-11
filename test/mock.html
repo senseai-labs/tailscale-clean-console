@@ -13,9 +13,11 @@
 </script>
 <style>
   /* Display fixture for screenshots and tests. It is NOT the real console; it
-     mirrors the markup the extension depends on: .trial-expired-notice and
-     table.tb with one <tr> per machine. All machines, IPs, owners and times
-     below are invented. */
+     mirrors the markup the extension depends on, re-checked against the live
+     console on 2026-12-11: .trial-expired-notice, table.tb with one <tr> per
+     machine, the dual status dots, stretched-link detail anchors, the
+     addresses expander button, the count pill, and the yearless last-seen
+     stamps. All machines, IPs, owners and times below are invented. */
   :root {
     --bg: #f7f7f6;
     --panel: #ffffff;
@@ -100,7 +102,7 @@
     padding: 8px 14px; border: 1px solid var(--border); border-radius: 9px;
     background: var(--panel); color: inherit; font: inherit; cursor: pointer;
   }
-  .count { margin: 12px 0 14px; color: var(--muted); font-size: 12px; }
+  /* the machine count is a pill div on the live console (see .count-pill) */
 
   /* --- the console's .tb table component (classes copied from its CSS) --- */
   .tb { display: block; height: auto; width: 100%; }
@@ -144,6 +146,42 @@
   html.dark .bg-green-300 { background: #34d399; }
   html.dark .bg-gray-300 { background: #57534e; }
 
+  /* --- shapes mirrored from the live console (re-verified 2026-12-11) ---
+     The status dot now renders in BOTH the machine-name cell and the
+     Last Seen cell; the name is a stretched-link anchor whose detail URL
+     is /admin/machines/<ipv4>; a compact meta line shows in the name cell
+     on narrow widths only; the count is a pill div (no .count class). */
+  .font-semibold { font-weight: 600; }
+  .relative { position: relative; }
+  .flex { display: flex; }
+  .items-center { align-items: center; }
+  .absolute { position: absolute; }
+  .top-0\.5 { top: 2px; }
+  .\-left-6 { left: -24px; }
+  .stretched-link::after { content: ""; position: absolute; inset: 0; }
+  .mobile-meta { display: none; }
+  @media (max-width: 719px) {
+    .mobile-meta { display: flex; gap: 4px; color: var(--muted); font-size: 12px; }
+  }
+  .count-pill {
+    display: inline-flex; align-items: center; margin: 0 0 14px;
+    padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px;
+    background: var(--chip); color: var(--muted); font-size: 12px; line-height: 1;
+  }
+  .addr-btn {
+    padding: 0; border: 0; background: none; color: inherit;
+    font: inherit; cursor: pointer;
+  }
+  /* the "Add devices to your network" onboarding section (live shape:
+     section.mb-24 in <main> wrapping a bordered card with an h3) */
+  .mb-24 { margin-bottom: 96px; }
+  .add-card {
+    border: 1px solid var(--border); border-radius: 12px;
+    background: var(--panel); padding: 22px 28px;
+  }
+  .add-card h3 { margin: 0 0 6px; font-size: 18px; }
+  .add-card p { margin: 0; color: var(--muted); }
+
   /* --- row content --- */
   .name { font-weight: 600; margin: 0; }
   .name a { color: inherit; text-decoration: none; }
@@ -182,10 +220,16 @@
 <aside class="nav">
   <div class="brand"><span class="mark"><span></span></span> tailscale</div>
   <a class="active" href="#"><span class="ico">▦</span> Machines</a>
+  <a href="#"><span class="ico">▤</span> Apps</a>
+  <a href="#"><span class="ico">▥</span> Services</a>
   <a href="#"><span class="ico">◎</span> Users</a>
   <a href="#"><span class="ico">◇</span> DNS</a>
   <a href="#"><span class="ico">⇄</span> Access controls</a>
+  <a href="#"><span class="ico">▦</span> Logs</a>
   <a href="#"><span class="ico">⚙</span> Settings</a>
+  <a href="#"><span class="ico">▣</span> Resource hub</a>
+  <a href="#"><span class="ico">?</span> Help</a>
+  <a href="#"><span class="ico">⌂</span> Bring Tailscale to work</a>
 </aside>
 
 <main>
@@ -209,10 +253,11 @@
     <p class="sub">Manage the devices connected to your tailnet.</p>
 
     <div class="toolbar">
-      <input placeholder="Search by name, owner, tag, version...">
+      <input type="text" placeholder="Search by name, owner, tag, version...">
       <button>Filters</button>
+      <button aria-label="Export devices data" title="Export devices data">⇩</button>
     </div>
-    <div class="count">8 machines</div>
+    <div class="count-pill">8 machines</div>
 
     <table class="tb">
       <thead>
@@ -227,102 +272,137 @@
       <tbody>
         <tr id="nodekey01">
           <td class="c-machine w-0 flex-auto">
-            <div>
-              <p class="name"><a href="#">studio-mac-mini</a></p>
+            <div class="relative">
+              <div class="items-center">
+                <p class="font-semibold"><span class="inline-block w-2 h-2 rounded-full bg-green-300 mr-2"></span><a class="stretched-link" href="/admin/machines/100.101.102.11">studio-mac-mini</a></p>
+              </div>
+              <div class="mobile-meta"><span>2 addresses</span><span>macOS 15.3.1</span></div>
               <div class="badges"><span class="tag">tag:studio</span><span class="badge">Expiry disabled</span><span class="badge">SSH</span></div>
             </div>
           </td>
-          <td class="c-addr hidden"><span class="addr">100.101.102.11</span></td>
-          <td class="c-ver hidden"><div class="ver"><b>1.82.0</b><div class="muted">macOS 15.3.1</div></div></td>
-          <td class="c-seen hidden"><span class="status"><span class="inline-block w-2 h-2 rounded-full bg-green-300 mr-2"></span>Connected</span></td>
-          <td class="c-menu"><button class="dots">...</button></td>
+          <td class="c-addr hidden"><button class="addr-btn" aria-label="See all addresses for this device."><span class="addr">100.101.102.11</span><span aria-hidden="true"> ⌄</span></button></td>
+          <td class="c-ver hidden"><div class="ver"><div class="flex items-center relative"><div class="absolute top-0.5 -left-6"><a href="#" aria-label="Update available for studio-mac-mini" title="Update available for studio-mac-mini">↻</a></div><div><b>1.82.0</b><div class="muted">macOS 15.3.1</div></div></div></div></td>
+          <td class="c-seen hidden"><span class="inline-block w-2 h-2 rounded-full bg-green-300 mr-2"></span>Connected</td>
+          <td class="c-menu"><button class="dots" aria-label="Actions for studio-mac-mini">...</button></td>
         </tr>
         <tr id="nodekey02">
           <td class="c-machine w-0 flex-auto">
-            <div>
-              <p class="name"><a href="#">ubuntu-ci-runner</a></p>
+            <div class="relative">
+              <div class="items-center">
+                <p class="font-semibold"><span class="inline-block w-2 h-2 rounded-full bg-green-300 mr-2"></span><a class="stretched-link" href="/admin/machines/100.101.102.24">ubuntu-ci-runner</a></p>
+              </div>
+              <div class="mobile-meta"><span>1 address</span><span>Ubuntu 24.04 LTS</span></div>
               <div class="badges"><span class="tag">tag:ci</span><span class="badge">Ephemeral</span></div>
             </div>
           </td>
-          <td class="c-addr hidden"><span class="addr">100.101.102.24</span></td>
+          <td class="c-addr hidden"><button class="addr-btn" aria-label="See all addresses for this device."><span class="addr">100.101.102.24</span><span aria-hidden="true"> ⌄</span></button></td>
           <td class="c-ver hidden"><div class="ver"><b>1.82.0</b><div class="muted">Ubuntu 24.04 LTS</div></div></td>
-          <td class="c-seen hidden"><span class="status"><span class="inline-block w-2 h-2 rounded-full bg-green-300 mr-2"></span>Connected</span></td>
-          <td class="c-menu"><button class="dots">...</button></td>
+          <td class="c-seen hidden"><span class="inline-block w-2 h-2 rounded-full bg-green-300 mr-2"></span>Connected</td>
+          <td class="c-menu"><button class="dots" aria-label="Actions for ubuntu-ci-runner">...</button></td>
         </tr>
         <tr id="nodekey03">
           <td class="c-machine w-0 flex-auto">
-            <div>
-              <p class="name"><a href="#">pixel-9-pro</a></p>
+            <div class="relative">
+              <div class="items-center">
+                <p class="font-semibold"><span class="inline-block w-2 h-2 rounded-full bg-green-300 mr-2"></span><a class="stretched-link" href="/admin/machines/100.101.102.37">pixel-9-pro</a></p>
+              </div>
+              <div class="mobile-meta"><span>1 address</span><span>Android 15</span></div>
               <div class="badges"><span class="tag">ava@example.com</span><span class="badge">Expiry disabled</span></div>
             </div>
           </td>
-          <td class="c-addr hidden"><span class="addr">100.101.102.37</span></td>
+          <td class="c-addr hidden"><button class="addr-btn" aria-label="See all addresses for this device."><span class="addr">100.101.102.37</span><span aria-hidden="true"> ⌄</span></button></td>
           <td class="c-ver hidden"><div class="ver"><b>1.80.3</b><div class="muted">Android 15</div></div></td>
-          <td class="c-seen hidden"><span class="status"><span class="inline-block w-2 h-2 rounded-full bg-green-300 mr-2"></span>Connected</span></td>
-          <td class="c-menu"><button class="dots">...</button></td>
+          <td class="c-seen hidden"><span class="inline-block w-2 h-2 rounded-full bg-green-300 mr-2"></span>Connected</td>
+          <td class="c-menu"><button class="dots" aria-label="Actions for pixel-9-pro">...</button></td>
         </tr>
         <tr id="nodekey04">
           <td class="c-machine w-0 flex-auto">
-            <div>
-              <p class="name"><a href="#">thinkpad-x1</a></p>
+            <div class="relative">
+              <div class="items-center">
+                <p class="font-semibold"><span class="inline-block w-2 h-2 rounded-full bg-green-300 mr-2"></span><a class="stretched-link" href="/admin/machines/100.101.102.42">thinkpad-x1</a></p>
+              </div>
+              <div class="mobile-meta"><span>1 address</span><span>Linux 6.11.0-9-generic</span></div>
               <div class="badges"><span class="tag">tag:personal</span><span class="badge">SSH</span></div>
             </div>
           </td>
-          <td class="c-addr hidden"><span class="addr">100.101.102.42</span></td>
-          <td class="c-ver hidden"><div class="ver"><b>1.82.0</b><div class="muted">Linux 6.11.0-9-generic</div></div></td>
-          <td class="c-seen hidden"><span class="status"><span class="inline-block w-2 h-2 rounded-full bg-green-300 mr-2"></span>Connected</span></td>
-          <td class="c-menu"><button class="dots">...</button></td>
+          <td class="c-addr hidden"><button class="addr-btn" aria-label="See all addresses for this device."><span class="addr">100.101.102.42</span><span aria-hidden="true"> ⌄</span></button></td>
+          <td class="c-ver hidden"><div class="ver"><div class="flex items-center relative"><div class="absolute top-0.5 -left-6"><a href="#" aria-label="Update available for thinkpad-x1" title="Update available for thinkpad-x1">↻</a></div><div><b>1.82.0</b><div class="muted">Linux 6.11.0-9-generic</div></div></div></div></td>
+          <td class="c-seen hidden"><span class="inline-block w-2 h-2 rounded-full bg-green-300 mr-2"></span>Connected</td>
+          <td class="c-menu"><button class="dots" aria-label="Actions for thinkpad-x1">...</button></td>
         </tr>
         <tr id="nodekey05">
           <td class="c-machine w-0 flex-auto">
-            <div>
-              <p class="name"><a href="#">raspberry-pi-gw</a></p>
+            <div class="relative">
+              <div class="items-center">
+                <p class="font-semibold"><span class="inline-block w-2 h-2 rounded-full bg-green-300 mr-2"></span><a class="stretched-link" href="/admin/machines/100.101.102.58">raspberry-pi-gw</a></p>
+              </div>
+              <div class="mobile-meta"><span>1 address</span><span>Raspberry Pi OS 12</span></div>
               <div class="badges"><span class="tag">tag:home</span><span class="badge">Expiry disabled</span><span class="badge">Subnet router</span></div>
             </div>
           </td>
-          <td class="c-addr hidden"><span class="addr">100.101.102.58</span></td>
+          <td class="c-addr hidden"><button class="addr-btn" aria-label="See all addresses for this device."><span class="addr">100.101.102.58</span><span aria-hidden="true"> ⌄</span></button></td>
           <td class="c-ver hidden"><div class="ver"><b>1.78.1</b><div class="muted">Raspberry Pi OS 12</div></div></td>
-          <td class="c-seen hidden"><span class="status"><span class="inline-block w-2 h-2 rounded-full bg-green-300 mr-2"></span>Connected</span></td>
-          <td class="c-menu"><button class="dots">...</button></td>
+          <td class="c-seen hidden"><span class="inline-block w-2 h-2 rounded-full bg-green-300 mr-2"></span>Connected</td>
+          <td class="c-menu"><button class="dots" aria-label="Actions for raspberry-pi-gw">...</button></td>
         </tr>
         <tr id="nodekey06">
           <td class="c-machine w-0 flex-auto">
-            <div>
-              <p class="name"><a href="#">homelab-nas</a></p>
+            <div class="relative">
+              <div class="items-center">
+                <p class="font-semibold"><span class="inline-block w-2 h-2 rounded-full bg-gray-300 mr-2"></span><a class="stretched-link" href="/admin/machines/100.101.102.63">homelab-nas</a></p>
+              </div>
+              <div class="mobile-meta"><span>1 address</span><span>Debian 12</span></div>
               <div class="badges"><span class="tag">tag:server</span><span class="badge">Expiry disabled</span></div>
             </div>
           </td>
-          <td class="c-addr hidden"><span class="addr">100.101.102.63</span></td>
+          <td class="c-addr hidden"><button class="addr-btn" aria-label="See all addresses for this device."><span class="addr">100.101.102.63</span><span aria-hidden="true"> ⌄</span></button></td>
           <td class="c-ver hidden"><div class="ver"><b>1.82.0</b><div class="muted">Debian 12</div></div></td>
-          <td class="c-seen hidden"><span class="status"><span class="inline-block w-2 h-2 rounded-full bg-gray-300 mr-2"></span>Mar 12, 9:41 AM GMT+5:30</span></td>
-          <td class="c-menu"><button class="dots">...</button></td>
+          <td class="c-seen hidden"><span class="inline-block w-2 h-2 rounded-full bg-gray-300 mr-2"></span>Mar 12, 9:41 AM GMT+5:30</td>
+          <td class="c-menu"><button class="dots" aria-label="Actions for homelab-nas">...</button></td>
         </tr>
         <tr id="nodekey07">
           <td class="c-machine w-0 flex-auto">
-            <div>
-              <p class="name"><a href="#">ipad-air-11</a></p>
+            <div class="relative">
+              <div class="items-center">
+                <p class="font-semibold"><span class="inline-block w-2 h-2 rounded-full bg-gray-300 mr-2"></span><a class="stretched-link" href="/admin/machines/100.101.102.77">ipad-air-11</a></p>
+              </div>
+              <div class="mobile-meta"><span>1 address</span><span>iOS 18.3</span></div>
               <div class="badges"><span class="tag">ava@example.com</span><span class="badge">Expiry disabled</span></div>
             </div>
           </td>
-          <td class="c-addr hidden"><span class="addr">100.101.102.77</span></td>
+          <td class="c-addr hidden"><button class="addr-btn" aria-label="See all addresses for this device."><span class="addr">100.101.102.77</span><span aria-hidden="true"> ⌄</span></button></td>
           <td class="c-ver hidden"><div class="ver"><b>1.80.3</b><div class="muted">iOS 18.3</div></div></td>
-          <td class="c-seen hidden"><span class="status"><span class="inline-block w-2 h-2 rounded-full bg-gray-300 mr-2"></span>Mar 14, 6:12 PM GMT+5:30</span></td>
-          <td class="c-menu"><button class="dots">...</button></td>
+          <td class="c-seen hidden"><span class="inline-block w-2 h-2 rounded-full bg-gray-300 mr-2"></span>Mar 14, 6:12 PM GMT+5:30</td>
+          <td class="c-menu"><button class="dots" aria-label="Actions for ipad-air-11">...</button></td>
         </tr>
         <tr id="nodekey08">
           <td class="c-machine w-0 flex-auto">
-            <div>
-              <p class="name"><a href="#">steam-deck</a></p>
+            <div class="relative">
+              <div class="items-center">
+                <p class="font-semibold"><span class="inline-block w-2 h-2 rounded-full bg-gray-300 mr-2"></span><a class="stretched-link" href="/admin/machines/100.101.102.88">steam-deck</a></p>
+              </div>
+              <div class="mobile-meta"><span>1 address</span><span>SteamOS 3.6.20</span></div>
               <div class="badges"><span class="tag">tag:home</span><span class="badge">Expiry disabled</span></div>
             </div>
           </td>
-          <td class="c-addr hidden"><span class="addr">100.101.102.88</span></td>
+          <td class="c-addr hidden"><button class="addr-btn" aria-label="See all addresses for this device."><span class="addr">100.101.102.88</span><span aria-hidden="true"> ⌄</span></button></td>
           <td class="c-ver hidden"><div class="ver"><b>1.80.3</b><div class="muted">SteamOS 3.6.20</div></div></td>
-          <td class="c-seen hidden"><span class="status"><span class="inline-block w-2 h-2 rounded-full bg-gray-300 mr-2"></span>Mar 9, 11:03 PM GMT+5:30</span></td>
-          <td class="c-menu"><button class="dots">...</button></td>
+          <td class="c-seen hidden"><span class="inline-block w-2 h-2 rounded-full bg-gray-300 mr-2"></span>Mar 9</td>
+          <td class="c-menu"><button class="dots" aria-label="Actions for steam-deck">...</button></td>
         </tr>
       </tbody>
     </table>
+
+    <section class="mb-24">
+      <div class="add-card">
+        <div class="relative z-20">
+          <div>
+            <h3>Add devices to your network</h3>
+            <p>Tailscale works best when it's installed on multiple devices. Explore what you can do with Tailscale in these environments.</p>
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
 </main>
 

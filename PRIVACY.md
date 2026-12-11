@@ -1,6 +1,6 @@
 # Privacy Policy — Tailscale Clean Console
 
-_Last updated: 2026-10-12_
+_Last updated: 2026-12-11_
 
 Tailscale Clean Console is a browser extension that restyles the Tailscale
 admin console (`console.tailscale.com` / `login.tailscale.com`). It runs
@@ -10,12 +10,15 @@ entirely on your computer and does not collect, transmit, or sell any data.
 
 - It reads the page you are already viewing in the Tailscale admin console to
   find the "Machines" list and render it as a card grid.
-- It hides UI elements you ask it to hide (the trial/plan banner by default).
+- It hides UI elements you ask it to hide (the trial/plan banner, and the
+  "Add devices to your network" onboarding section, by default).
 
 ## What it stores
 
 Your layout choice (`view`), the machines sort order (`sort`), the card density
-(`density`), whether offline machines are collapsed (`hideOffline`), the
+(`density`), whether offline machines are collapsed (`hideOffline`), whether
+the "Add devices to your network" onboarding section is hidden (`hideAddDevices`,
+on by default), the
 elements you hid (`hidden`), the devices you hid (`hiddenDevices`), your
 interface language (`locale`), whether the floating pill is hidden
 (`pillHidden`), and three small first-run / preference flags —

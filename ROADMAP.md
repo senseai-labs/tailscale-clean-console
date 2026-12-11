@@ -25,6 +25,20 @@ extension itself.
 - Store assets consolidated: both builds share a single `assets/screenshots/`
   folder (README + store shots) instead of duplicated per-store copies, and the
   Firefox listing links to the live AMO page.
+- Live-console re-verification (Dec 2026, against `console.tailscale.com`):
+  the extension now also reads the status dot the console renders in the
+  machine-name cell (the Last Seen dot alone was one restyle away from
+  breaking Online/Offline detection), parses the yearless Last-seen stamps
+  the console shows today (`Nov 25`, `Dec 10, 1:48 PM GMT+5:30` — `Date.parse`
+  reads those as 2001), and finds the machine count in its current pill-div
+  shape. The mock fixture (`test/mock.html`) was updated to the current live
+  markup: dual status dots, stretched-link detail anchors, the addresses
+  expander button, the count pill, and a date-only stamp.
+- The "Add devices to your network" onboarding section is hidden by default
+  (new `hideAddDevices` setting, reversible in Settings), and the grid
+  toolbar was restyled from a full-width bordered bar into a quiet, labelled
+  ghost row (visible "Sort" label, "Density: …" state text) so it no longer
+  reads as a duplicate search/filter bar under the console's own.
 - Grid & machines UX: the console's own search box driving live
   Online / Offline counts, a sort menu (status / name / last seen), a compact
   density toggle, an offline collapse toggle, copy-name / copy-IP buttons on
@@ -83,8 +97,10 @@ extension itself.
 
 - [ ] Coalesce MutationObserver churn with `requestIdleCallback` (today it is a
       100 ms debounce).
-- [ ] Add selector fallbacks in case Tailscale renames `.tb` or restyles the
-      status dot (`bg-green*`).
+- [x] Add selector fallbacks in case Tailscale renames `.tb` or restyles the
+      status dot (`bg-green*`). Table: fall back to the table with the most
+      body rows. Status: Last Seen dot → machine-name-cell dot → "Connected"
+      text (the name-cell dot was added here after the Dec 2026 live check).
 - [ ] Notice when a stored selector stops matching anything and offer a reset.
 - [ ] Unit-test `deviceKey` and `selectorFor` without the DOM fixture.
 - [ ] Guard against rows that gain/lose cells mid-render (virtualized lists).
